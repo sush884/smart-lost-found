@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { handleOfflineRequest } from './offlineStore';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -29,10 +30,16 @@ export async function apiFetch(endpoint, options = {}) {
     ...options.headers,
   };
 
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${endpoint}`, {
+      ...options,
+      headers,
+    });
+  } catch (networkErr) {
+    console.warn(`API unreachable (${API_BASE}${endpoint}); using offline local store.`, networkErr?.message);
+    return handleOfflineRequest(endpoint, options);
+  }
 
   const data = await response.json().catch(() => ({}));
 

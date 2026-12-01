@@ -69,4 +69,31 @@ describe('Matching Engine Heuristic Unit Tests', () => {
     expect(result.explanation.length).toBeGreaterThanOrEqual(3);
     expect(result.notice).toContain('not automated proof of ownership');
   });
+
+  it('compareReports should support optional and free-text category/location fields', () => {
+    const lostFreeText = {
+      category_name: 'Electronics',
+      location_name: 'Central Library 2nd Floor',
+      title: 'Sony headphones',
+      description_public: 'Black wireless headphones',
+      event_at: '2026-11-15T10:00:00Z',
+      colour: 'Black',
+      brand: 'Sony',
+    };
+
+    const foundFreeText = {
+      category_name: 'electronics',
+      location_name: 'Central Library Reading Floor',
+      title: 'Found Sony wireless headphones',
+      description_public: 'Black Sony headphones',
+      event_at: '2026-11-15T11:00:00Z',
+      colour: 'Black',
+      brand: 'Sony',
+    };
+
+    const result = compareReports(lostFreeText, foundFreeText);
+    expect(result.components.category).toBe(1.0);
+    expect(result.components.location).toBeGreaterThan(0.2);
+    expect(result.finalScore).toBeGreaterThanOrEqual(75);
+  });
 });

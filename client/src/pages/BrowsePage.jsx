@@ -64,7 +64,10 @@ export default function BrowsePage() {
   };
 
   useEffect(() => {
-    fetchReports();
+    const timer = setTimeout(() => {
+      fetchReports();
+    }, 250);
+    return () => clearTimeout(timer);
   }, [type, category, location, status]);
 
   const handleSearchSubmit = (e) => {
@@ -102,8 +105,19 @@ export default function BrowsePage() {
       {showMap && (
         <div className="animate-fadeIn">
           <CampusMap
-            selectedLocationId={location !== 'all' ? location : null}
-            onSelectLocation={(locId) => setLocation(locId || 'all')}
+            selectedLocationId={
+              location !== 'all'
+                ? locations.find((l) => l.id === location || l.name.toLowerCase() === location.toLowerCase())?.id || location
+                : null
+            }
+            onSelectLocation={(locId) => {
+              if (!locId) {
+                setLocation('all');
+                return;
+              }
+              const matched = locations.find((l) => l.id === locId);
+              setLocation(matched ? matched.name : locId);
+            }}
           />
         </div>
       )}
@@ -141,33 +155,35 @@ export default function BrowsePage() {
             <option value="found">Found Belongings</option>
           </select>
 
-          {/* Category Filter */}
-          <select
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white"
-          >
-            <option value="all">All Categories</option>
+          {/* Category Filter (Optional Free-Text) */}
+          <input
+            type="text"
+            list="browse-category-suggestions"
+            value={category === 'all' ? '' : category}
+            onChange={(e) => setCategory(e.target.value.trim() ? e.target.value : 'all')}
+            placeholder="Campus Category (optional)"
+            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white min-w-[180px]"
+          />
+          <datalist id="browse-category-suggestions">
             {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
+              <option key={c.id} value={c.name} />
             ))}
-          </select>
+          </datalist>
 
-          {/* Location Filter */}
-          <select
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white"
-          >
-            <option value="all">All Campus Zones</option>
+          {/* Location Filter (Optional Free-Text) */}
+          <input
+            type="text"
+            list="browse-location-suggestions"
+            value={location === 'all' ? '' : location}
+            onChange={(e) => setLocation(e.target.value.trim() ? e.target.value : 'all')}
+            placeholder="Campus Zone / Location (optional)"
+            className="px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 bg-white min-w-[200px]"
+          />
+          <datalist id="browse-location-suggestions">
             {locations.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
+              <option key={l.id} value={l.name} />
             ))}
-          </select>
+          </datalist>
 
           {/* Status Filter */}
           <select

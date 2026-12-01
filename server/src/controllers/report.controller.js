@@ -10,8 +10,10 @@ const createReportSchema = z.object({
   reportType: z.enum(['lost', 'found']),
   title: z.string().min(3).max(120),
   description: z.string().min(5).max(1000),
-  categoryId: z.string(),
-  locationId: z.string(),
+  categoryId: z.string().optional().nullable(),
+  locationId: z.string().optional().nullable(),
+  categoryName: z.string().max(80).optional().nullable(),
+  locationName: z.string().max(120).optional().nullable(),
   eventAt: z.string(),
   colour: z.string().max(40).optional().nullable(),
   brand: z.string().max(60).optional().nullable(),
@@ -23,10 +25,15 @@ const createReportSchema = z.object({
 function enrichReport(rep) {
   const cat = localStore.categories.find((c) => c.id === rep.category_id);
   const loc = localStore.campus_locations.find((l) => l.id === rep.location_id);
+  const resolvedCategoryName = rep.category_name || cat?.name || 'General';
+  const resolvedLocationName = rep.location_name || loc?.name || 'Campus Zone';
   return {
     ...rep,
-    categories: cat ? { name: cat.name, icon: cat.icon } : { name: 'General', icon: 'Tag' },
-    campus_locations: loc ? { name: loc.name, zone_code: loc.zone_code } : { name: 'Campus Zone', zone_code: 'Z-01' },
+    categories: { name: resolvedCategoryName, icon: cat?.icon || 'Tag' },
+    campus_locations: {
+      name: resolvedLocationName,
+      zone_code: loc?.zone_code || (rep.location_name ? 'CUSTOM' : 'Z-01'),
+    },
     imageUrl: rep.imageUrl || null,
   };
 }
@@ -94,14 +101,31 @@ export const createReport = async (req, res) => {
 
     const val = parseResult.data;
 
+    const cleanCategoryName = val.categoryName?.trim() || null;
+    const cleanLocationName = val.locationName?.trim() || null;
+
+    const matchedCategory = val.categoryId
+      ? localStore.categories.find((c) => c.id === val.categoryId)
+      : cleanCategoryName
+        ? localStore.categories.find((c) => c.name.toLowerCase() === cleanCategoryName.toLowerCase())
+        : null;
+
+    const matchedLocation = val.locationId
+      ? localStore.campus_locations.find((l) => l.id === val.locationId)
+      : cleanLocationName
+        ? localStore.campus_locations.find((l) => l.name.toLowerCase() === cleanLocationName.toLowerCase())
+        : null;
+
     const newReport = {
       id: `rep-${Date.now()}-${Math.random().toString(36).substring(7)}`,
       owner_id: req.user.id,
       report_type: val.reportType,
       title: val.title,
       description_public: val.description,
-      category_id: val.categoryId,
-      location_id: val.locationId,
+      category_id: matchedCategory?.id || val.categoryId || null,
+      location_id: matchedLocation?.id || val.locationId || null,
+      category_name: cleanCategoryName || matchedCategory?.name || null,
+      location_name: cleanLocationName || matchedLocation?.name || null,
       event_at: new Date(val.eventAt).toISOString(),
       colour: val.colour || null,
       brand: val.brand || null,
@@ -154,10 +178,23 @@ export const getReports = async (req, res) => {
       list = list.filter((r) => r.report_type === type);
     }
     if (category && category !== 'all') {
-      list = list.filter((r) => r.category_id === category);
+      const catQuery = category.trim().toLowerCase();
+      list = list.filter((r) => {
+        if (r.category_id === category) return true;
+        const resolvedName = enrichReport(r).categories.name.toLowerCase();
+        return resolvedName.includes(catQuery);
+      });
     }
     if (location && location !== 'all') {
-      list = list.filter((r) => r.location_id === location);
+      const locQuery = location.trim().toLowerCase();
+      list = list.filter((r) => {
+        if (r.location_id === location) return true;
+        const resolvedLoc = enrichReport(r).campus_locations;
+        return (
+          resolvedLoc.name.toLowerCase().includes(locQuery) ||
+          (resolvedLoc.zone_code || '').toLowerCase().includes(locQuery)
+        );
+      });
     }
     if (status && status !== 'all') {
       list = list.filter((r) => r.status === status);

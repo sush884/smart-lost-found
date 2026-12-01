@@ -21,13 +21,12 @@ export default function ReportPage() {
 
   const [categories, setCategories] = useState([]);
   const [locations, setLocations] = useState([]);
-  const [loadingConfig, setLoadingConfig] = useState(true);
 
   const [reportType, setReportType] = useState('lost');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [categoryId, setCategoryId] = useState('');
-  const [locationId, setLocationId] = useState('');
+  const [categoryName, setCategoryName] = useState('');
+  const [locationName, setLocationName] = useState('');
   const [eventAt, setEventAt] = useState(new Date().toISOString().slice(0, 16));
   const [colour, setColour] = useState('');
   const [brand, setBrand] = useState('');
@@ -48,12 +47,8 @@ export default function ReportPage() {
         ]);
         setCategories(catsRes.data || []);
         setLocations(locsRes.data || []);
-        if (catsRes.data?.length > 0) setCategoryId(catsRes.data[0].id);
-        if (locsRes.data?.length > 0) setLocationId(locsRes.data[0].id);
       } catch (err) {
-        console.error('Failed to load categories/locations:', err);
-      } finally {
-        setLoadingConfig(false);
+        console.error('Failed to load category/location suggestions:', err);
       }
     }
     loadData();
@@ -71,19 +66,17 @@ export default function ReportPage() {
       setColour(matchedColour.charAt(0).toUpperCase() + matchedColour.slice(1));
     }
 
-    // Auto-category suggestion
-    if (lower.includes('laptop') || lower.includes('phone') || lower.includes('earbud') || lower.includes('charger') || lower.includes('headphone')) {
-      const elecCat = categories.find((c) => c.name.toLowerCase().includes('electronic'));
-      if (elecCat) setCategoryId(elecCat.id);
-    } else if (lower.includes('key') || lower.includes('id') || lower.includes('card')) {
-      const keyCat = categories.find((c) => c.name.toLowerCase().includes('key'));
-      if (keyCat) setCategoryId(keyCat.id);
-    } else if (lower.includes('bag') || lower.includes('backpack') || lower.includes('sleeve')) {
-      const bagCat = categories.find((c) => c.name.toLowerCase().includes('bag'));
-      if (bagCat) setCategoryId(bagCat.id);
-    } else if (lower.includes('wallet') || lower.includes('purse')) {
-      const walCat = categories.find((c) => c.name.toLowerCase().includes('wallet'));
-      if (walCat) setCategoryId(walCat.id);
+    // Auto-category suggestion when category is left empty
+    if (!categoryName) {
+      if (lower.includes('laptop') || lower.includes('phone') || lower.includes('earbud') || lower.includes('charger') || lower.includes('headphone')) {
+        setCategoryName('Electronics');
+      } else if (lower.includes('key') || lower.includes('id') || lower.includes('card')) {
+        setCategoryName('Keys & IDs');
+      } else if (lower.includes('bag') || lower.includes('backpack') || lower.includes('sleeve')) {
+        setCategoryName('Bags & Luggage');
+      } else if (lower.includes('wallet') || lower.includes('purse')) {
+        setCategoryName('Wallets & Money');
+      }
     }
   };
 
@@ -107,12 +100,21 @@ export default function ReportPage() {
     setSubmitting(true);
 
     try {
+      const matchedCategory = categories.find(
+        (c) => c.name.toLowerCase() === categoryName.trim().toLowerCase()
+      );
+      const matchedLocation = locations.find(
+        (l) => l.name.toLowerCase() === locationName.trim().toLowerCase()
+      );
+
       const reportRes = await ReportService.createReport({
         reportType,
         title,
         description,
-        categoryId,
-        locationId,
+        categoryId: matchedCategory?.id || null,
+        locationId: matchedLocation?.id || null,
+        categoryName: categoryName.trim() || null,
+        locationName: locationName.trim() || null,
         eventAt: new Date(eventAt).toISOString(),
         colour: colour || null,
         brand: brand || null,
@@ -221,38 +223,44 @@ export default function ReportPage() {
           />
         </div>
 
-        {/* Category & Location */}
+        {/* Category & Location (Optional Free-Text Inputs) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Campus Category</label>
-            <select
-              required
-              value={categoryId}
-              onChange={(e) => setCategoryId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
-            >
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Campus Category <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              list="report-category-suggestions"
+              value={categoryName}
+              onChange={(e) => setCategoryName(e.target.value)}
+              placeholder="e.g. Electronics, Keys & IDs, Wallet, Bag"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white"
+            />
+            <datalist id="report-category-suggestions">
               {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
+                <option key={c.id} value={c.name} />
               ))}
-            </select>
+            </datalist>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Campus Zone / Location</label>
-            <select
-              required
-              value={locationId}
-              onChange={(e) => setLocationId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"
-            >
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Campus Zone / Location <span className="text-slate-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              list="report-location-suggestions"
+              value={locationName}
+              onChange={(e) => setLocationName(e.target.value)}
+              placeholder="e.g. Central Library, Engineering Block A, Cafeteria"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-white"
+            />
+            <datalist id="report-location-suggestions">
               {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name} ({loc.zone_code})
-                </option>
+                <option key={loc.id} value={loc.name} />
               ))}
-            </select>
+            </datalist>
           </div>
         </div>
 

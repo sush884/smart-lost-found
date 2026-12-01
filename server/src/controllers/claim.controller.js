@@ -78,8 +78,8 @@ export const getMyClaims = async (req, res) => {
           foundReport: foundRep
             ? {
                 ...foundRep,
-                categories: { name: cat?.name || 'General' },
-                campus_locations: { name: loc?.name || 'Campus' },
+                categories: { name: foundRep.category_name || cat?.name || 'General' },
+                campus_locations: { name: foundRep.location_name || loc?.name || 'Campus' },
               }
             : null,
         };
@@ -107,8 +107,8 @@ export const getModerationClaims = async (req, res) => {
         foundReport: foundRep
           ? {
               ...foundRep,
-              categories: { name: cat?.name || 'General' },
-              campus_locations: { name: loc?.name || 'Campus' },
+              categories: { name: foundRep.category_name || cat?.name || 'General' },
+              campus_locations: { name: foundRep.location_name || loc?.name || 'Campus' },
             }
           : null,
       };

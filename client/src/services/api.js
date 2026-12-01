@@ -63,9 +63,16 @@ export const CategoryService = {
   getLocations: () => apiFetch('/locations'),
 };
 
+function buildQueryString(params = {}) {
+  const entries = Object.entries(params).filter(
+    ([, value]) => value !== undefined && value !== null && value !== ''
+  );
+  return new URLSearchParams(entries).toString();
+}
+
 export const ReportService = {
   getReports: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
+    const query = buildQueryString(params);
     return apiFetch(`/reports${query ? `?${query}` : ''}`);
   },
   getReportById: (id) => apiFetch(`/reports/${id}`),
@@ -93,7 +100,7 @@ export const ClaimService = {
   }),
   getMyClaims: () => apiFetch('/claims/mine'),
   getModerationQueue: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
+    const query = buildQueryString(params);
     return apiFetch(`/claims/moderation/queue${query ? `?${query}` : ''}`);
   },
   reviewClaim: (id, data) => apiFetch(`/claims/moderation/${id}`, {
@@ -121,7 +128,7 @@ export const NotificationService = {
 export const AdminService = {
   getAnalytics: () => apiFetch('/admin/analytics'),
   getAuditLogs: (params = {}) => {
-    const query = new URLSearchParams(params).toString();
+    const query = buildQueryString(params);
     return apiFetch(`/admin/audit-logs${query ? `?${query}` : ''}`);
   },
 };

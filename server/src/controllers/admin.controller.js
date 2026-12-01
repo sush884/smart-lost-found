@@ -14,7 +14,7 @@ export const getAnalytics = async (req, res) => {
     const categoryCounts = {};
     reports.forEach((r) => {
       const cat = localStore.categories.find((c) => c.id === r.category_id);
-      const name = cat?.name || 'General';
+      const name = r.category_name || cat?.name || 'General';
       categoryCounts[name] = (categoryCounts[name] || 0) + 1;
     });
 
@@ -27,7 +27,7 @@ export const getAnalytics = async (req, res) => {
     const locationCounts = {};
     reports.forEach((r) => {
       const loc = localStore.campus_locations.find((l) => l.id === r.location_id);
-      const name = loc?.name || 'Campus Zone';
+      const name = r.location_name || loc?.name || 'Campus Zone';
       locationCounts[name] = (locationCounts[name] || 0) + 1;
     });
 

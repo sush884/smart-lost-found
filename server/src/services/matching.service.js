@@ -71,13 +71,40 @@ export function calculateAttributeScore(item1, item2) {
   return Number(score.toFixed(4));
 }
 
+function resolveCategoryMatchScore(lostReport, foundReport) {
+  if (lostReport.category_id && foundReport.category_id) {
+    return lostReport.category_id === foundReport.category_id ? 1.0 : 0.0;
+  }
+  const cat1 = (lostReport.category_name || '').trim().toLowerCase();
+  const cat2 = (foundReport.category_name || '').trim().toLowerCase();
+  if (cat1 && cat2) {
+    if (cat1 === cat2) return 1.0;
+    return calculateTextSimilarity(cat1, cat2);
+  }
+  return 0.0;
+}
+
+function resolveLocationMatchScore(lostReport, foundReport) {
+  if (lostReport.location_id && foundReport.location_id) {
+    return lostReport.location_id === foundReport.location_id ? 1.0 : 0.2;
+  }
+  const loc1 = (lostReport.location_name || '').trim().toLowerCase();
+  const loc2 = (foundReport.location_name || '').trim().toLowerCase();
+  if (loc1 && loc2) {
+    if (loc1 === loc2) return 1.0;
+    const sim = calculateTextSimilarity(loc1, loc2);
+    return sim > 0 ? Math.max(0.2, sim) : 0.2;
+  }
+  return 0.2;
+}
+
 /**
  * Compare a Lost report with a Found report
  * Returns { finalScore, label, components, explanation }
  */
 export function compareReports(lostReport, foundReport) {
   // 1. Category Score (weight: 0.30)
-  const categoryScore = lostReport.category_id === foundReport.category_id ? 1.0 : 0.0;
+  const categoryScore = resolveCategoryMatchScore(lostReport, foundReport);
 
   // 2. Text Score (weight: 0.25)
   const text1 = `${lostReport.title} ${lostReport.description_public || ''}`;
@@ -88,7 +115,7 @@ export function compareReports(lostReport, foundReport) {
   const dateScore = calculateDateScore(lostReport.event_at, foundReport.event_at);
 
   // 4. Location Score (weight: 0.15)
-  const locationScore = lostReport.location_id === foundReport.location_id ? 1.0 : 0.2;
+  const locationScore = resolveLocationMatchScore(lostReport, foundReport);
 
   // 5. Attributes Score (weight: 0.10)
   const attributeScore = calculateAttributeScore(lostReport, foundReport);
